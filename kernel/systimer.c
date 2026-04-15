@@ -8,9 +8,12 @@
 TCB *wait_queue;    /* 時間待ち状態のタスクの待ち行列(ウェイトキュー) */
 
 /* システムタイマ割込みハンドラ */
-void systimer_handler(void)
+void __attribute__((interrupt))
+systimer_handler(void)
 {
     TCB     *tcb, *next;
+
+    out_w((UW)&SysTick->SR, 0U);
 
     for( tcb = wait_queue; tcb != NULL; tcb = next) {
         next = tcb->next;

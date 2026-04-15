@@ -15,9 +15,9 @@ typedef struct
     UINT    unit;                   // ユニット番号
     UINT    omode;                  // オープンモード
     UINT    opncnt;                 // オープン数
-    ER      (*fn_opn)();            // オープン関数
-    ER      (*fn_srea)();           // リード関数
-    ER      (*fn_swri)();           // ライト関数
+    ER      (*fn_opn)(UW, UINT);    // オープン関数
+    ER      (*fn_srea)(UW, UW, void *, SZ, SZ *);  // リード関数
+    ER      (*fn_swri)(UW, UW, void const *, SZ, SZ *);  // ライト関数
 } T_DEV_DEF;
 
 #define DEV_NUM     3               /* 登録デバイス数*/

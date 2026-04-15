@@ -40,10 +40,12 @@ typedef UW                  ATR;    /* 属性 */
 typedef INT                 ER;     /* エラーコード */
 typedef INT                 PRI;    /* 優先順位 */
 typedef W                   TMO;    /* タイムアウト時間 */
-typedef UW                  RELTIM; /* 相対時間 */
-typedef W                   SZ;     /* サイズ */
+typedef W                   RELTIM; /* 相対時間 */
+typedef UW                  SZ;     /* サイズ */
 
-typedef void                (*FP)();    /* 関数ポインタ */
+typedef void                (*FP_VOID)(void);    /* 関数ポインタ */
+typedef void                (*FP_UW)(UW);    /* 関数ポインタ */
+typedef void                (*FP_TSKENT)(INT, void *);    /* 関数ポインタ */
 
 #define NULL                (0)
 

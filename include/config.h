@@ -6,7 +6,7 @@
 
 #define USE_PICO_W      0       /* 1: Pico W  0: Pico */
 
-#define CNF_MAX_TSKID   32      /* 最大タスク数 */
+#define CNF_MAX_TSKID   4       /* 最大タスク数 */
 #define	CNF_MAX_TSKPRI  16      /* 最大タスク優先度 */
 
 #define CNF_MAX_FLGID   8       /* 最大イベントフラグ数 */

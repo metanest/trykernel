@@ -24,14 +24,13 @@ static T_ADC_LLDCB	ll_devcb;
 void adc_inthdr( UINT intno);
 T_DINT dint_adc = {
     .intatr = TA_HLNG,
-    .inthdr = adc_inthdr,
+    .inthdr = &adc_inthdr,
 };
 
 void adc_inthdr( UINT intno)
 {
-    ll_devcb.data = in_w(ADC_FIFO)&0x0FFF;
+    ll_devcb.data = ADC1->RDATAR;
     tk_set_flg(ll_devcb.flgid, 1);
-	ClearInt(intno);
 }
 
 /*----------------------------------------------------------------------
@@ -39,30 +38,41 @@ void adc_inthdr( UINT intno)
  */
 static void adc_init(void)
 {
-    set_w(RESETS_RESET, RESETS_RESET_ADC);
-    clr_w(RESETS_RESET, RESETS_RESET_ADC);
-    while((in_w(RESETS_RESET_DONE)&(RESETS_RESET_ADC))==0);
+    RCC->APB2PCENR |= RCC_APB2Periph_ADC1;
+    // Reset ADC.
+    RCC->APB2PRSTR |= RCC_APB2Periph_ADC1;
+    RCC->APB2PRSTR &= ~RCC_APB2Periph_ADC1;
 
 /* アナログ入力端子初期化 */
-    /* P26 : ADC0 */
-    out_w(GPIO_CTRL(26),GPIO_CTRL_FUNCSEL_NULL);
-    clr_w(GPIO(26), GPIO_IE|GPIO_PUE|GPIO_PDE);
+    /* PA2 : ANALOG_0 */
+    funPinMode(PA2, GPIO_CFGLR_IN_ANALOG);
 
-    /* P27 : ADC1 */
-    out_w(GPIO_CTRL(27),GPIO_CTRL_FUNCSEL_NULL);
-    clr_w(GPIO(27), GPIO_IE|GPIO_PUE|GPIO_PDE);
+    /* PA1 : ANALOG_1 */
+    funPinMode(PA1, GPIO_CFGLR_IN_ANALOG);
 
-    /* P28 : ADC2 */
-    out_w(GPIO_CTRL(28),GPIO_CTRL_FUNCSEL_NULL);
-    clr_w(GPIO(28), GPIO_IE|GPIO_PUE|GPIO_PDE);
+    /* PC4 : ANALOG_2 */
+    funPinMode(PC4, GPIO_CFGLR_IN_ANALOG);
 
-    /* P29 : ADC3 */
-//   out_w(GPIO_CTRL(29),GPIO_CTRL_FUNCSEL_NULL);
-//   clr_w(GPIO(29), GPIO_IE|GPIO_PUE|GPIO_PDE);
+    /* PD2 : ANALOG_3 */
+    funPinMode(PD2, GPIO_CFGLR_IN_ANALOG);
+
+    // set sampling time for all channels to 15 (A good middleground) ADC_SMP0_1.
+    ADC1->SAMPTR2 = (ADC_SMP0_1<<(3*0)) | (ADC_SMP0_1<<(3*1)) | (ADC_SMP0_1<<(3*2)) | (ADC_SMP0_1<<(3*3)) | (ADC_SMP0_1<<(3*4)) | (ADC_SMP0_1<<(3*5)) | (ADC_SMP0_1<<(3*6)) | (ADC_SMP0_1<<(3*7)) | (ADC_SMP0_1<<(3*8)) | (ADC_SMP0_1<<(3*9));
+    ADC1->SAMPTR1 = (ADC_SMP0_1<<(3*0)) | (ADC_SMP0_1<<(3*1)) | (ADC_SMP0_1<<(3*2)) | (ADC_SMP0_1<<(3*3)) | (ADC_SMP0_1<<(3*4)) | (ADC_SMP0_1<<(3*5));
 
     /* A/DC有効 */
-    set_w(ADC_CS, ADC_CS_EN);
-    while(!(in_w(ADC_CS)&ADC_CS_READY));
+    ADC1->CTLR2 |= ADC_ADON | ADC_EXTSEL;
+
+    // Reset calibration
+    ADC1->CTLR2 |= CTLR2_RSTCAL_Set;
+    while(ADC1->CTLR2 & CTLR2_RSTCAL_Set);
+
+    // Calibrate
+    ADC1->CTLR2 |= CTLR2_CAL_Set;
+    while(ADC1->CTLR2 & CTLR2_CAL_Set);
+
+    // 割込み有効化
+    ADC1->CTLR1 |= ADC_EOCIE;
 }
 
 /*----------------------------------------------------------------------
@@ -97,8 +107,6 @@ ER dev_adc_open(UW unit, UINT omode)
     ll_devcb.init = TRUE;
 
     adc_init();                                         // A/DC初期化
-    out_w(ADC_DIV, ADC_DIV_INI);                        // クロック設定
-    out_w(ADC_FCS, 1<<ADC_FCS_THRESH_POS | ADC_FCS_EN); // FIFO設定
 
     return E_OK;
 }
@@ -106,8 +114,9 @@ ER dev_adc_open(UW unit, UINT omode)
 /*----------------------------------------------------------------------
  * デバイスリード関数
  */
-ER dev_adc_read(UW unit, UW ch, UW *buf, SZ size, SZ *asize)
+ER dev_adc_read(UW unit, UW ch, void *buf_, SZ size, SZ *asize)
 {
+    UW      *buf = buf_;
     UINT    flgptn;
     ER      err;
 
@@ -117,13 +126,12 @@ ER dev_adc_read(UW unit, UW ch, UW *buf, SZ size, SZ *asize)
     err = tk_wai_sem( ll_devcb.semid, 1, TMO_FEVR);             // 排他の開始
     if(err < E_OK) return err;
 
-    while((in_w(ADC_CS)&ADC_CS_READY)==0);                      // ADCのレディ待ち
+    //while((in_w(ADC_CS)&ADC_CS_READY)==0);                    // ADCのレディ待ち
 
     ClearInt(INTNO_ADC);
-    EnableInt(INTNO_ADC, INTPRI_ADC);                           // 割り込み有効
-    out_w(ADC_INTE, 1);
-    out_w(ADC_CS, ch<<ADC_CS_AINSEL_POS|ADC_CS_EN);
-    set_w(ADC_CS, ADC_CS_STRAT_ONCE);                           // AD変換の開始
+    EnableInt(INTNO_ADC);                                       // 割り込み有効
+    ADC1->RSQR3 = ch;
+    ADC1->CTLR2 |= ADC_SWSTART;                                 // AD変換の開始
 
     tk_wai_flg(ll_devcb.flgid, 1, TWF_ANDW | TWF_CLR, &flgptn, TMO_FEVR); // 変換完了待ち
 

@@ -1,252 +1,389 @@
-﻿#ifndef SYSDEF_H
+#ifndef SYSDEF_H
 #define SYSDEF_H
 /*
- *** Try Kernel v2 システム（ハードウェア）関連共通定義
+ *** Try Kernel
+ *          システム（ハードウェア）関連共通定義
  */
+
+#define     __I     volatile const            /*!< defines 'read only' permissions     */
+#define     __O     volatile                  /*!< defines 'write only' permissions     */
+#define     __IO    volatile                  /*!< defines 'read / write' permissions   */
+
+#define FUNCONF_HSITRIM         ((UW)0x10)
 
 /* メモリ関連 */
 #define SRAM_START              (0x20000000)
-#define SRAM_SIZE               (256*1024)
+#define SRAM_SIZE               (2*1024)
 
 #define	INITIAL_SP              (SRAM_START + SRAM_SIZE)
 
-/* APB ペリフェラル */
-/* Clocks */
-#define CLOCKS_BASE             0x40008000
-#define CLK_GPOUT0              (CLOCKS_BASE+0x00)
-#define CLK_GPOUT1              (CLOCKS_BASE+0x0C)
-#define CLK_GPOUT2              (CLOCKS_BASE+0x18)
-#define CLK_GPOUT3              (CLOCKS_BASE+0x24)
-#define CLK_REF	                (CLOCKS_BASE+0x30)
-#define CLK_SYS	                (CLOCKS_BASE+0x3C)
-#define CLK_PERI                (CLOCKS_BASE+0x48)
-#define CLK_USB	                (CLOCKS_BASE+0x54)
-#define CLK_ADC	                (CLOCKS_BASE+0x60)
-#define CLK_RTC	                (CLOCKS_BASE+0x6C)
-#define CLK_SYS_RESUS_CTRL      (CLOCKS_BASE+0x78)
-#define CLK_SYS_RESUS_STATUS    (CLOCKS_BASE+0x7C)
+typedef enum IRQn
+{
+    NonMaskableInt_IRQn = 2,
+    EXC_IRQn = 3,
+    SysTick_IRQn = 12,
+    Software_IRQn = 14,
+} IRQn_Type;
 
-#define	CLK_x_CTRL              (0x00)
-#define	CLK_x_DIV               (0x04)
-#define	CLK_x_SELECTED          (0x08)
+#define PERIPH_BASE    ((uint32_t)0x40000000)    /* Peripheral base address in the alias region */
+#define CORE_PERIPH_BASE  ((uint32_t)0xE0000000)
 
-#define CLK_SYS_CTRL_AUXSRC     (0x000000e0)
-#define CLK_SYS_CTRL_SRC        (0x00000001)
-#define CLK_REF_CTRL_SRC        (0x00000003)
-#define CLK_CTRL_ENABLE	        (0x00000800)
+#define APB1PERIPH_BASE  (PERIPH_BASE)
+#define APB2PERIPH_BASE  (PERIPH_BASE + 0x10000)
+#define AHBPERIPH_BASE   (PERIPH_BASE + 0x20000)
 
-#define CLK_SYS_CTRL_SRC_AUX	(0x1)
+/* Reset and Clock Control */
+#define RCC_BASE        (AHBPERIPH_BASE + 0x1000)
+#define RCC             ((RCC_TypeDef *)RCC_BASE)
+#define RCC_HSION       ((uint32_t)0x00000001) /* Internal High Speed clock enable */
+#define RCC_PLLON       ((uint32_t)0x01000000) /* PLL enable */
+#define RCC_PLLRDY      ((uint32_t)0x02000000) /* PLL clock ready flag */
+#define RCC_SW_PLL      ((uint32_t)0x00000002) /* PLL selected as system clock */
+#define RCC_SWS         ((uint32_t)0x0000000C) /* SWS[1:0] bits (System Clock Switch Status) */
 
-#define CLK_KIND_GPOUT0         0
-#define CLK_KIND_GPOUT1         1
-#define CLK_KIND_GPOUT2         2
-#define CLK_KIND_GPOUT3         3
-#define CLK_KIND_REF            4
-#define CLK_KIND_SYS            5
-#define CLK_KIND_PERI           6
-#define CLK_KIND_USB            7
-#define CLK_KIND_ADC            8
-#define CLK_KIND_RTC            9
+#define RCC_APB1Periph_TIM2              ((uint32_t)0x00000001)
+#define RCC_APB2Periph_AFIO              ((uint32_t)0x00000001)
+#define RCC_APB2Periph_GPIOC             ((uint32_t)0x00000010)
+#define RCC_APB2Periph_GPIOD             ((uint32_t)0x00000020)
+#define RCC_APB2Periph_ADC1              ((uint32_t)0x00000200)
+#define RCC_APB2Periph_USART1            ((uint32_t)0x00004000)
 
-/* Reset Controler */
-#define RESETS_BASE             0x4000C000
-#define RESETS_RESET            (RESETS_BASE+0x0)
-#define RESETS_WDSEL            (RESETS_BASE+0x4)
-#define RESETS_RESET_DONE       (RESETS_BASE+0x8)
-
-#define RESETS_RESET_ADC        (0x00000001)
-#define RESETS_RESET_I2C0       (0x00000008)
-#define RESETS_RESET_I2C1       (0x00000010)
-
-/* GPIO */
-#define IO_BANK0_BASE           0x40014000
-
-#define	GPIO_CTRL(n)            (IO_BANK0_BASE+0x04+(n*8))
-#define	GPIO_CTRL_FUNCSEL_I2C   3
-#define	GPIO_CTRL_FUNCSEL_NULL  31
-
-#define INTR(n)             	(IO_BANK0_BASE+0x0F0+(n*4))
-
-#define PROC0_INTE(n)       	(IO_BANK0_BASE+0x100+((n>>3)*4))
-#define INTE_MODE_EDGE_HIGH     0x08
-#define INTE_MODE_EDGE_LOW      0x04
-#define INTE_MODE_LEVEL_HIGH    0x02
-#define INTE_MODE_LEVEL_LOW     0x01
-#define INTE_MODE_NON           0x00
-
-#define PADS_BANK0_BASE         0x4001c000
-#define	GPIO(n)                 (PADS_BANK0_BASE+0x4+(n*4))
-
-#define	GPIO_OD                 (1<<7)
-#define	GPIO_IE                 (1<<6)
-#define	GPIO_DRIVE_2MA          (0<<4)
-#define	GPIO_DRIVE_4MA          (1<<4)
-#define	GPIO_DRIVE_8MA          (2<<4)
-#define	GPIO_DRIVE_12MA         (3<<4)
-#define	GPIO_PUE                (1<<3)
-#define	GPIO_PDE                (1<<2)
-#define	GPIO_SHEMITT            (1<<1)
-#define	GPIO_SLEWDAST           (1<<0)
-
-/* Crystal Oscillator(XOSC) */
-#define XOSC_BASE               0x40024000
-#define XOSC_CTRL               (XOSC_BASE+0x00)
-#define XOSC_STATUS             (XOSC_BASE+0x04)
-#define XOSC_STARTUP            (XOSC_BASE+0x0C)
-
-#define	XOSC_CTRL_ENABLE        (0x00FAB000)
-#define	XOSC_CTRL_DISABLE       (0x00D1E000)
-#define	XOSC_CTRL_FRANG_1_15MHZ (0x00000AA0)
-
-#define	XOSC_STATUS_STABLE      (0x80000000)
-
-/* PLL */
-#define PLL_SYS_BASE            (0x40028000)
-#define PLL_USB_BASE            (0x4002C000)
-
-#define PLL_CS                  (0x00)
-#define	PLL_PWR                 (0x04)
-#define	PLL_FBDIV_INT           (0x08)
-#define	PLL_PRIM                (0x0C)
-
-#define	PLL_CS_LOCK             (1<<31)
-#define	PLL_PWR_PD              (1<<0)
-#define	PLL_PWR_VCOPD           (1<<5)
-#define	PLL_PWR_POSTDIVPD       (1<<3)
-#define PLL_PRIM_POSTDIV1_LSB   (16)
-#define PLL_PRIM_POSTDIV2_LSB   (12)
-
-/* UART */
-#define UART0_BASE              0x40034000
-#define UART1_BASE              0x40038000
-
-#define UARTx_DR                (0x000)
-#define UARTx_FR                (0x018)
-#define UARTx_IBRD              (0x024)
-#define UARTx_FBRD              (0x028)
-#define UARTx_LCR_H             (0x02C)
-#define UARTx_CR                (0x030)
-
-#define UART_CR_RXE             (1<<9)
-#define UART_CR_TXE             (1<<8)
-#define UART_CR_EN              (1<<0)
-#define UART_FR_TXFF            (1<<5)
-
-/* IOPORT レジスタ */
-#define SIO_BASE                0xD0000000
-#define	GPIO_IN                 (SIO_BASE+0x04)
-#define GPIO_OUT                (SIO_BASE+0x10)
-#define GPIO_OUT_SET            (SIO_BASE+0x14)
-#define GPIO_OUT_CLR            (SIO_BASE+0x18)
-#define GPIO_OUT_XOR            (SIO_BASE+0x1C)
-#define GPIO_OE_SET             (SIO_BASE+0x24)
-#define GPIO_OE_CLR             (SIO_BASE+0x28)
-#define GPIO_OE_XOR             (SIO_BASE+0x2C)
-
-/* PWM レジスタ  */
-#define	PWM_BASE                0x40050000
-
-#define PWM_CHx_CSR             (0x00)
-#define PWM_CHx_DIV             (0x04)
-#define PWM_CHx_CTR             (0x08)
-#define PWM_CHx_CC              (0x0C)
-#define PWM_CHx_TOP             (0x10)
-
-#define PWM_CH_CSR(n)           (PWM_BASE + PWM_CHx_CSR + (n*0x14))
-#define PWM_CH_DIV(n)           (PWM_BASE + PWM_CHx_DIV + (n*0x14))
-#define PWM_CH_CTR(n)           (PWM_BASE + PWM_CHx_CTR + (n*0x14))
-#define PWM_CH_CC(n)            (PWM_BASE + PWM_CHx_CC  + (n*0x14))
-#define PWM_CH_TOP(n)           (PWM_BASE + PWM_CHx_TOP + (n*0x14))
-
-#define PWM_CH_CSR_EN           (1<<0)
-
-/* Timer レジスタ */
-#define TIMER_BASE              (0x40054000)
-#define TIMER_TIMEHR            (TIMER_BASE + 0x08)
-#define TIMER_TIMELR            (TIMER_BASE + 0x0C)
-
-/* Watchdog timer レジスタ */
-#define	WDT_BASE                0x40058000
-#define WDT_CTRL                (WDT_BASE+0x00)
-#define WDT_LOAD                (WDT_BASE+0x04)
-#define WDT_REASON              (WDT_BASE+0x80)
-#define WDT_SCRATCH(n)          (WDT_BASE+0x0C+(n<<2))
-#define WDT_TICK                (WDT_BASE+0x2C)
-
-#define WDT_TICK_CYCLES         (0x000000FF)
-#define WDT_TICK_ENABLE         (1<<9)
-
-/* SysTick レジスタ */
-#define SYST_CSR                (0xE000E010)
-#define SYST_RVR                (0xE000E014)
-#define SYST_CVR                (0xE000E018)
-
-#define SYST_CSR_COUNTFLAG      (1<<16)
-#define SYST_CSR_CLKSOURCE      (1<<2)
-#define SYST_CSR_TICKINT        (1<<1)
-#define SYST_CSR_ENABLE	        (1<<0)
+typedef struct
+{
+    __IO uint32_t CTLR;         /* Clock Control Register                */
+    __IO uint32_t CFGR0;        /* Clock Configuration Register 0        */
+    __IO uint32_t INTR;         /* Clock Interrupt Register              */
+    __IO uint32_t APB2PRSTR;    /* APB2 Peripheral Reset Register        */
+    __IO uint32_t APB1PRSTR;    /* APB1 Peripheral Reset Register        */
+    __IO uint32_t AHBPCENR;     /* AHB Peripheral Clock Enable Register  */
+    __IO uint32_t APB2PCENR;    /* APB2 Peripheral Clock Enable Register */
+    __IO uint32_t APB1PCENR;    /* APB1 Peripheral Clock Enable Register */
+    __IO uint32_t RESERVED0;
+    __IO uint32_t RSTSCKR;      /* Control/Status Register               */
+} RCC_TypeDef;
 
 /* クロック周波数 */
-#define	CLOCK_XOSC              (12000000UL)
-#define	CLOCK_REF               (CLOCK_XOSC)
-#define	CLOCK_PERI              (CLOCK_SYS)
+#define TMCLK_MHz               (48U/8U)
+#define TMCLK_KHz               (TMCLK_MHz*1000U)
+#define TIMER_PERIOD            (10)
 
-#define	XOSC_MHz                (12)
-#define	XOSC_KHz                (XOSC_MHz*1000)
+/* SysTick */
+#define SysTick_BASE    (CORE_PERIPH_BASE + 0xF000)
+#define SysTick         ((SysTick_Type *)SysTick_BASE)
 
-#define	TMCLK_MHz               (125)
-#define	TMCLK_KHz               (TMCLK_MHz*1000)
-#define	TIMER_PERIOD            (10)
+typedef struct
+{
+    __IO uint32_t CTLR;     /* System Count Control Register          */
+    __IO uint32_t SR;       /* System Count Status Register           */
+    __IO uint32_t CNT;      /* System Counter Register                */
+    uint32_t RESERVED0;
+    __IO uint32_t CMP;      /* System Count Comparison Value Register */
+    uint32_t RESERVED1;
+} SysTick_Type;
 
-#define	KHz                     (1000)
-#define	MHz                     (KHz*1000)
+/* General Purpose I/O */
+#define GPIOA_BASE                              (APB2PERIPH_BASE + 0x0800)
+#define GPIOD_BASE                              (APB2PERIPH_BASE + 0x1400)
 
-/* 例外・割込み関連 */
-/* SCB レジスタ */
-#define SCB_VTOR                (0xE000ED08)
-#define SCB_SHPR3               (0xE000ED20)
+typedef struct
+{
+    __IO uint32_t CFGLR;    /* Port Configuration Register Low  */
+    __IO uint32_t CFGHR;    /* Port Configuration Register High */
+    __I  uint32_t INDR;     /* Port Input Data Register         */
+    __IO uint32_t OUTDR;    /* Port Output Data Register        */
+    __IO uint32_t BSHR;     /* Port Set/Reset Register          */
+    __IO uint32_t BCR;      /* Port Reset Register              */
+    __IO uint32_t LCKR;     /* Port Configuration Lock Register */
+} GPIO_TypeDef;
 
-#define	INTLEVEL_0              (0x00)
-#define	INTLEVEL_1              (0x40)
-#define	INTLEVEL_2              (0x80)
-#define	INTLEVEL_3              (0xC0)
+/* Alternate Function I/O */
+typedef struct
+{
+    uint32_t RESERVED0;
+    __IO uint32_t PCFR1;    /* Remap Register 1 */
+    __IO uint32_t EXTICR;   /* External Interrupt Configuration Register 1*/
+} AFIO_TypeDef;
 
-/* NVIC レジスタ */
-#define NVIC_ISER(x)            (0xE000E100 + (((x) / 32) << 2))
-#define NVIC_ICER(x)            (0xE000E180 + (((x) / 32) << 2))
-#define NVIC_ISPR(x)            (0xE000E200 + (((x) / 32) << 2))
-#define NVIC_ICPR(x)            (0xE000E280 + (((x) / 32) << 2))
-#define NVIC_IPR(x)             (0xE000E400 + (x))
+#define AFIO_BASE                               (APB2PERIPH_BASE + 0x0000)
+#define AFIO                                    ((AFIO_TypeDef *)AFIO_BASE)
 
-#define	N_SYSVEC                16	/* 例外ベクタ数 */
-#define N_INTVEC                32	/* 割込みベクタ数 */
-#define INTPRI_BITWIDTH	        2
+/* Remapping */
+#define AFIO_PCFR1_USART1_REMAP                 ((uint32_t)0x00000004) /* USART1 remapping */
+#define AFIO_PCFR1_USART1_REMAP_1               ((uint32_t)0x00200000) /* USART1 remapping higher bit */
 
-#define IRQ_TIMER0              0
-#define IRQ_TIMER1              1
-#define IRQ_TIMER2              2
-#define IRQ_TIMER3              3
-#define IRQ_PWM                 4
-#define IRQ_USBCTRL             5
-#define IRQ_XIP                 6
-#define IRQ_PIO00               7
-#define IRQ_PIO01               8
-#define IRQ_PIO10               9
-#define IRQ_PIO11               10
-#define IRQ_DMA0                11
-#define IRQ_DMA1                12
-#define IRQ_BANK0               13
-#define IRQ_QSPI                14
-#define IRQ_SIOPR0              15
-#define IRQ_SIOPR1              16
-#define IRQ_CLOCKS              17
-#define IRQ_SPI0                18
-#define IRQ_SPI1                19
-#define IRQ_UART0               20
-#define IRQ_UART1               21
-#define IRQ_ADC                 22
-#define IRQ_I2C0                23
-#define IRQ_I2C1                24
-#define IRQ_RTC                 25
+/* Output Maximum frequency selection */
+typedef enum
+{
+        GPIO_Speed_In = 0,
+        GPIO_Speed_10MHz,
+        GPIO_Speed_2MHz,
+        GPIO_Speed_50MHz = 3,
+        GPIO_Speed_30MHz = 3, // Alias 30MHz to 50MHz.
+} GPIOSpeed_TypeDef;
+
+#define GPIO_CNF_IN_ANALOG   0
+#define GPIO_CNF_IN_FLOATING 4
+#define GPIO_CNF_IN_PUPD     8
+#define GPIO_CNF_OUT_PP      0
+#define GPIO_CNF_OUT_OD      4
+#define GPIO_CNF_OUT_PP_AF   8
+#define GPIO_CNF_OUT_OD_AF   12
+
+typedef enum
+{
+    GPIO_CFGLR_IN_ANALOG = 0,
+    GPIO_CFGLR_IN_FLOAT = 4,
+    GPIO_CFGLR_IN_PUPD = 8,
+    GPIO_CFGLR_OUT_10Mhz_PP = 1,
+    GPIO_CFGLR_OUT_2Mhz_PP = 2,
+    GPIO_CFGLR_OUT_50Mhz_PP = 3,
+    GPIO_CFGLR_OUT_30Mhz_PP = 3,
+    GPIO_CFGLR_OUT_10Mhz_OD = 5,
+    GPIO_CFGLR_OUT_2Mhz_OD = 6,
+    GPIO_CFGLR_OUT_50Mhz_OD = 7,
+    GPIO_CFGLR_OUT_30Mhz_OD = 7,
+    GPIO_CFGLR_OUT_10Mhz_AF_PP = 9,
+    GPIO_CFGLR_OUT_2Mhz_AF_PP = 10,
+    GPIO_CFGLR_OUT_50Mhz_AF_PP = 11,
+    GPIO_CFGLR_OUT_30Mhz_AF_PP = 11,
+    GPIO_CFGLR_OUT_10Mhz_AF_OD = 13,
+    GPIO_CFGLR_OUT_2Mhz_AF_OD = 14,
+    GPIO_CFGLR_OUT_50Mhz_AF_OD = 15,
+    GPIO_CFGLR_OUT_30Mhz_AF_OD = 15,
+} GPIO_CFGLR_PIN_MODE_Typedef;
+
+#define GPIOD                                   ((GPIO_TypeDef *)GPIOD_BASE)
+
+/* Universal Synchronous Asynchronous Receiver Transmitter */
+#define USART1_BASE                             (APB2PERIPH_BASE + 0x3800)
+#define USART1                                  ((USART_TypeDef *)USART1_BASE)
+
+typedef struct
+{
+    __IO uint32_t STATR;        /* USART Status Register                        */
+    __IO uint32_t DATAR;        /* USART Data Register                          */
+    __IO uint32_t BRR;          /* USART Baud Rate Register                     */
+    __IO uint32_t CTLR1;        /* USART Control Register 1                     */
+    __IO uint32_t CTLR2;        /* USART Control Register 2                     */
+    __IO uint32_t CTLR3;        /* USART Control Register 3                     */
+    __IO uint32_t GPR;          /* USART Protection Time and Prescaler Register */
+} USART_TypeDef;
+
+#define USART_WordLength_8b                  ((uint16_t)0x0000)
+#define USART_StopBits_1                     ((uint16_t)0x0000)
+#define USART_Parity_No                      ((uint16_t)0x0000)
+#define USART_Mode_Tx                        ((uint16_t)0x0008)
+#define USART_HardwareFlowControl_None       ((uint16_t)0x0000)
+
+#define USART_FLAG_TC                        ((uint16_t)0x0040)
+
+#define CTLR1_UE_Set              ((uint16_t)0x2000) /* USART Enable Mask */
+
+/* flash interface */
+
+#define FLASH_R_BASE   (AHBPERIPH_BASE + 0x2000) /* Flash registers base address */
+#define FLASH                                   ((FLASH_TypeDef *)FLASH_R_BASE)
+#define FLASH_KEY1     ((uint32_t)0x45670123)
+#define FLASH_KEY2     ((uint32_t)0xCDEF89AB)
+#define CR_LOCK_Set                ((uint32_t)0x00000080)
+
+typedef struct
+{
+    __IO uint32_t ACTLR;            /* Control Register          */
+    __IO uint32_t KEYR;             /* FPEC Key Register         */
+    __IO uint32_t OBKEYR;           /* OBKEY Register            */
+    __IO uint32_t STATR;            /* Status Register           */
+    __IO uint32_t CTLR;             /* Configuration Register    */
+    __IO uint32_t ADDR;             /* Address Register          */
+    __IO uint32_t RESERVED;
+    __IO uint32_t OBR;              /* Select Word Register      */
+    __IO uint32_t WPR;              /* Write Protection Register */
+    __IO uint32_t MODEKEYR;         /* Extended Key Register     */
+    __IO uint32_t BOOT_MODEKEYR;    /* Unlock BOOT Key Register  */
+} FLASH_TypeDef;
+
+// SysTick
+static inline UW
+funSysTick32(void)
+{
+    return in_w((UW)&SysTick->CNT);
+}
+
+#define SYSTICK_SR_CNTIF (1<<0)
+#define SYSTICK_CTLR_STE (1<<0)
+#define SYSTICK_CTLR_STIE (1<<1)
+#define SYSTICK_CTLR_STCLK (1<<2)
+#define SYSTICK_CTLR_STRE (1<<3)
+
+// Arduino-like GPIO Functionality
+
+#define FUN_HIGH (1)
+#define FUN_LOW (0)
+
+#define PA1 (1)
+#define PA2 (2)
+#define PC0 (32)
+#define PC4 (36)
+#define PC5 (37)
+#define PC6 (38)
+#define PC7 (39)
+#define PD0 (48)
+#define PD2 (50)
+#define PD4 (52)
+
+#define GpioOf(pin) ((GPIO_TypeDef *)(GPIOA_BASE + 0x400 * ((pin)>>4)))
+static inline void
+funPinMode(UW pin, UW mode) {
+    out_w((UW)&GpioOf(pin)->CFGLR, (GpioOf(pin)->CFGLR & (~(0xf<<(4*((pin)&0xf))))) | ((mode)<<(4*((pin)&0xf))));
+}
+static inline void
+funDigitalWrite(UW pin, UW value)
+{
+    out_w((UW)&GpioOf(pin)->BSHR, 1<<((!(value))*16 + ((pin) & 0xf)));
+}
+static inline UW
+funDigitalRead(UW pin)
+{
+    return (UW)((in_w((UW)&GpioOf(pin)->INDR) >> ((pin) & 0xf)) & 1);
+}
+
+// PFIC
+#define PFIC_BASE       (CORE_PERIPH_BASE + 0xE000)
+#define PFIC            ((PFIC_Type *)PFIC_BASE)
+
+typedef struct{
+    __I  uint32_t ISR[8];       /* Interrupt Enable Status Register x                  */
+    __I  uint32_t IPR[8];       /* Interrupt Pending Status Register x                 */
+    __IO uint32_t ITHRESDR;     /* Interrupt Priority Threshold Configuration Register */
+    __IO uint32_t RESERVED;
+    __IO uint32_t CFGR;         /* Interrupt Configuration Register                    */
+    __I  uint32_t GISR;         /* Interrupt Global Status Register                    */
+    __IO uint8_t VTFIDR[4];     /* VTF ID Configuration Regsite                        */
+    uint8_t RESERVED0[12];
+    __IO uint32_t VTFADDR[4];   /* VTF x Offset register                               */
+    uint8_t RESERVED1[0x90];
+    __O  uint32_t IENR[8];      /* Interrupt Enable Setting Register x                 */
+    uint8_t RESERVED2[0x60];
+    __O  uint32_t IRER[8];      /* Interrupt Enable Clear Register x                   */
+    uint8_t RESERVED3[0x60];
+    __O  uint32_t IPSR[8];      /* Interrupt Pending Status Register x                 */
+    uint8_t RESERVED4[0x60];
+    __O  uint32_t IPRR[8];      /* Interrupt Pending Clear Register x                  */
+    uint8_t RESERVED5[0x60];
+    __IO uint32_t IACTR[8];     /* Interrupt Activation Status Register x              */
+    uint8_t RESERVED6[0xE0];
+    __IO uint8_t IPRIOR[256];   /* Interrupt Priority Configuration Register           */
+    uint8_t RESERVED7[0x810];
+    __IO uint32_t SCTLR;        /* System Control Register                             */
+} PFIC_Type;
+
+// NVIC
+#define NVIC            PFIC
+#define NVIC_KEY3       ((uint32_t)0xBEEF0000)
+
+__attribute__((noreturn)) static inline void
+NVIC_SystemReset(void) {
+    out_w((UW)&NVIC->CFGR, NVIC_KEY3|(1<<7));
+    __builtin_unreachable();
+}
+
+static inline void
+NVIC_EnableIRQ(IRQn_Type const IRQn)
+{
+    out_w((UW)&NVIC->IENR[((uint32_t)(IRQn) >> 5)], 1 << ((uint32_t)(IRQn) & 0x1F));
+}
+
+static inline void
+NVIC_SetPendingIRQ(IRQn_Type const IRQn)
+{
+    out_w((UW)&NVIC->IPSR[((uint32_t)(IRQn) >> 5)], 1 << ((uint32_t)(IRQn) & 0x1F));
+}
+
+static inline void
+NVIC_ClearPendingIRQ(IRQn_Type const IRQn)
+{
+    out_w((UW)&NVIC->IPRR[((uint32_t)(IRQn) >> 5)], 1 << ((uint32_t)(IRQn) & 0x1F));
+}
+
+static inline void
+NVIC_SetPriority(IRQn_Type IRQn, uint8_t priority)
+{
+    out_b((UW)&NVIC->IPRIOR[(uint32_t)(IRQn)], priority);
+}
+
+// INTSYSCR
+
+// For reading INTSYSCR, for interrupt nesting + hardware stack enable.
+static inline uint32_t
+__get_INTSYSCR(void)
+{
+    uint32_t result;
+    __asm__ volatile ("csrr %0, 0x804": "=r"(result));
+    return result;
+}
+
+// For setting INTSYSCR, for interrupt nesting + hardware stack enable.
+static inline void
+__set_INTSYSCR(uint32_t value)
+{
+    __asm__ volatile ("csrw 0x804, %0":: "r"(value));
+}
+
+// TIM
+
+#define TIM2_BASE                               (APB1PERIPH_BASE + 0x0000)
+#define TIM2                                    ((TIM_TypeDef *)TIM2_BASE)
+
+/* TIM */
+typedef struct
+{
+    __IO uint16_t CTLR1;        /* Control Register 1                       */
+    uint16_t      RESERVED0;
+    __IO uint16_t CTLR2;        /* Control Register 2                       */
+    uint16_t      RESERVED1;
+    __IO uint16_t SMCFGR;       /* Slave Mode Control Register              */
+    uint16_t      RESERVED2;
+    __IO uint16_t DMAINTENR;    /* DMA/Interrupt Enable Register            */
+    uint16_t      RESERVED3;
+    __IO uint16_t INTFR;        /* Interrupt Status Register                */
+    uint16_t      RESERVED4;
+    __IO uint16_t SWEVGR;       /* Event Generation Register                */
+    uint16_t      RESERVED5;
+    __IO uint16_t CHCTLR1;      /* Compare/Capture Control Register 1       */
+    uint16_t      RESERVED6;
+    __IO uint16_t CHCTLR2;      /* Compare/Capture Control Register 2       */
+    uint16_t      RESERVED7;
+    __IO uint16_t CCER;         /* Compare/Capture Enable Register          */
+    uint16_t      RESERVED8;
+    __IO uint16_t CNT;          /* Counters                                 */
+    uint16_t      RESERVED9;
+    __IO uint16_t PSC;          /* Counting Clock Prescaler                 */
+    uint16_t      RESERVED10;
+    __IO uint16_t ATRLR;        /* Auto-reload value register               */
+    uint16_t      RESERVED11;
+    __IO uint16_t RPTCR;        /* Recurring Count Value Register           */
+    uint16_t      RESERVED12;
+    __IO uint32_t CH1CVR;       /* Compare/Capture Register 1               */
+    __IO uint32_t CH2CVR;       /* Compare/Capture Register 2               */
+    __IO uint32_t CH3CVR;       /* Compare/Capture Register 3               */
+    __IO uint32_t CH4CVR;       /* Compare/Capture Register 4               */
+    __IO uint16_t BDTR;         /* Brake and Deadband Registers             */
+    uint16_t      RESERVED13;
+    __IO uint16_t DMACFGR;      /* DMA Control Register                     */
+    uint16_t      RESERVED14;
+    __IO uint16_t DMAADR;       /* DMA Address Register For Continuous Mode */
+    uint16_t      RESERVED15;
+} TIM_TypeDef;
+
+#define TIM_UG                                  ((uint16_t)0x0001) /* Update Generation */
+#define TIM_ARPE                                ((uint16_t)0x0080) /* Auto-reload preload enable */
+#define TIM_UIE                                 ((uint16_t)0x0001) /* Update interrupt enable */
+#define TIM_CEN                                 ((uint16_t)0x0001) /* Counter enable */
+
+#define N_SYSVEC 15
+#define N_INTVEC 23
+
+#define DMDATA0 ((volatile uint32_t*)0xe00000f4)
+#define DMDATA1 ((volatile uint32_t*)0xe00000f8)
 
 #endif  /* SYSDEF_H */

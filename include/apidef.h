@@ -11,9 +11,9 @@
 /*タスク生成情報 */
 typedef struct {
     ATR     tskatr;     // タスク属性
-    FP      task;       // タスク起動アドレス
+    FP_TSKENT task;     // タスク起動アドレス
     PRI     itskpri;    // タスク優先度
-    SZ      stksz;	    // スタックサイズ
+    SZ      stksz;      // スタックサイズ
     void    *bufptr;    // スタックのバッファポインタ
 } T_CTSK;
 
@@ -89,7 +89,7 @@ INT tk_rcv_mbf( ID mbfid, void *msg, TMO tmout);
 /* 割込みハンドラ定義情報 */
 typedef struct t_dint {
     ATR	intatr;     // 割込みハンドラ属性
-    FP	inthdr;     // 割込みハンドラ・アドレス
+    FP_UW inthdr;     // 割込みハンドラ・アドレス
 } T_DINT;
 
 /* 割込み管理API */

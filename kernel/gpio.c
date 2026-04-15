@@ -1,3 +1,4 @@
+#if 0
 /* 
  *** Try Kernel v2  GPIO制御
 */
@@ -40,3 +41,4 @@ void gpio_set_intmode(UINT no, UW mode) {
     out_w(PROC0_INTE(no),
             (in_w(PROC0_INTE(no))&~(0x0f<<((no&0x07)*4)))|mode<<((no&0x07)*4));
 }
+#endif

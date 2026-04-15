@@ -1,4 +1,10 @@
-﻿# Try Kernel
+﻿# Try Kernel for CH32
+
+Try Kernel ( <https://github.com/ytoyoyama/trykernel> ) の CH32 マイコン移植版です。
+
+UIAPduino ( <https://www.uiap.jp/uiapduino/> ) で開発しています。
+
+当移植版に関する問合せはきしもと ( <https://x.com/ksmakoto> ) までお願いします。
 
 ## 概要
 

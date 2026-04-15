@@ -5,18 +5,57 @@
 #ifndef	DEV_I2C_RP2040_H
 #define	DEV_I2C_RP2040_H
 
-#define	DEV_I2C_UNITNM      (2)	/* Number of devive units */
-#define	DEV_I2C_0           (0)	/* I2C1 */
-#define	DEV_I2C_1           (1)	/* I2C2 */
+#define	DEV_I2C_UNITNM      (1)	/* Number of devive units */
 
 /*
  * RCC レジスタ ( I2C Clock setting )
  */
-#define	RCC_CCIPR_I2CSEL	0x00003000	// I2C Clock source
+#define RCC_APB1Periph_I2C1              ((uint32_t)0x00200000)
+
+#define AFIO_PCFR1_I2C1_HIGH_BIT_REMAP          ((uint32_t)0x00400000)
 
 /*----------------------------------------------------------------------
  * I2C レジスタ
  */
+#define I2C1_BASE                               (APB1PERIPH_BASE + 0x5400)
+#define I2C1                                    ((I2C_TypeDef *)I2C1_BASE)
+typedef struct
+{
+    __IO uint16_t CTLR1;        /* I2C Control Register 1 */
+    uint16_t      RESERVED0;
+    __IO uint16_t CTLR2;        /* I2C Control Register 2 */
+    uint16_t      RESERVED1;
+    __IO uint16_t OADDR1;       /* I2C Address Register 1 */
+    uint16_t      RESERVED2;
+    __IO uint16_t OADDR2;       /* I2C Address Register 1 */
+    uint16_t      RESERVED3;
+    __IO uint16_t DATAR;        /* I2C Data Register      */
+    uint16_t      RESERVED4;
+    __IO uint16_t STAR1;        /* I2C Status Register 1  */
+    uint16_t      RESERVED5;
+    __IO uint16_t STAR2;        /* I2C Status Register 2  */
+    uint16_t      RESERVED6;
+    __IO uint16_t CKCFGR;       /* I2C Clock Register     */
+    uint16_t      RESERVED7;
+} I2C_TypeDef;
+
+#define I2C_CTLR1_PE                            ((uint16_t)0x0001) /* Peripheral Enable */
+#define I2C_CTLR1_START                         ((uint16_t)0x0100) /* Start Generation */
+#define I2C_CTLR1_STOP                          ((uint16_t)0x0200) /* Stop Generation */
+#define I2C_CTLR1_ACK                           ((uint16_t)0x0400) /* Acknowledge Enable */
+
+#define I2C_CTLR2_FREQ                          ((uint16_t)0x003F) /* FREQ[5:0] bits (Peripheral Clock Frequency) */
+
+#define I2C_STAR1_TXE                           ((uint16_t)0x0080) /* Data Register Empty (transmitters) */
+
+#define I2C_STAR2_BUSY                          ((uint16_t)0x0002) /* Bus Busy */
+
+#define I2C_CKCFGR_CCR                          ((uint16_t)0x0FFF) /* Clock Control Register in Fast/Standard mode (Master mode) */
+#define I2C_CKCFGR_DUTY                         ((uint16_t)0x4000) /* Fast Mode Duty Cycle */
+#define I2C_CKCFGR_FS                           ((uint16_t)0x8000) /* I2C Master Mode Selection */
+
+#if 0
+
 /* Base address */
 #define	I2C0_BASE               0x40044000
 #define	I2C1_BASE               0x40048000
@@ -160,5 +199,6 @@
  */
 #define INTNO_I2C0                  23
 #define INTNO_I2C1                  24
+#endif
 
 #endif      /* DEV_I2C_RP2040_H */

@@ -34,7 +34,7 @@ typedef struct st_tcb {
 
     /* タスク情報 */
     TSTAT   state;              // タスク状態
-    FP      tskadr;             // 実行開始アドレス
+    FP_TSKENT tskadr;           // 実行開始アドレス
     PRI     itskpri;            // 実行優先度
     void    *stkadr;            // スタックのアドレス
     SZ      stksz;              // スタックのサイズ
@@ -71,16 +71,14 @@ extern void dispatch_entry(void);       // ディスパッチャ
 extern void systimer_handler(void);     // システムタイマ割込みハンドラ
 
 /* ディスパッチャの呼出し */
-#define SCB_ICSR        0xE000ED04      // 割込み制御ステートレジスタのアドレス
-#define ICSR_PENDSVSET  (1<<28)         // PendSV set-pending ビット
 static inline void dispatch( void )
 {
-    out_w(SCB_ICSR, ICSR_PENDSVSET);    // PendSV例外を発生
+    NVIC_SetPendingIRQ(Software_IRQn);  // ソフトウェア割込みを発生
 }
 
 extern void scheduler(void);            // スケジューラ
 
-extern void *make_context( UW *sp, UINT ssize, void (*fp)());   // タスクコンテキストの作成
+extern void *make_context( UW *sp, UINT ssize, FP_TSKENT);   // タスクコンテキストの作成
 
 /* タスクの待ち行列操作関数 */
 extern void tqueue_add_entry(TCB **queue, TCB *tcb);        // エントリ追加関数
@@ -119,8 +117,8 @@ typedef struct st_mbfcb {
 } MBFCB;
 
 /* 例外・割込み関連 */
-extern void (* const vector_tbl[])();           // 例外・割込みベクタテーブル
-extern void (*knl_vec_tbl[])();                 // 例外・割込みベクタテーブル
+extern void (* const vector_tbl[])(void);       // 例外・割込みベクタテーブル
+extern void (*knl_vec_tbl[])(void);             // 例外・割込みベクタテーブル
 extern void Default_Handler(void);              // デフォルトハンドラ
 
 /* OSメイン関数 */

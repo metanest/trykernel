@@ -1,63 +1,77 @@
-﻿#ifndef SYSLIB_H
+#ifndef SYSLIB_H
 #define SYSLIB_H
 /* 
- *** Try Kernel v2  共通ライブラリ関数定義
+ *** Try Kernel
+ *      共通ライブラリ関数定義
  */
 
 /* 32bitレジスタからの入力 */
-static inline UW in_w(UW adr)
+static inline UW
+in_w(UW adr)
 {
-    return *(_UW*)adr;
+    return *(_UW *)adr;
 }
 
 /* 32bitレジスタへの出力 */
-static inline void out_w(UW adr, UW data)
+static inline void
+out_w(UW adr, UW data)
 {
-    *(_UW*)adr = data;
+    *(_UW *)adr = data;
+}
+
+/* 8bitレジスタへの出力 */
+static inline void
+out_b(UW adr, UB data)
+{
+    *(_UB *)adr = data;
 }
 
 /* 32bitレジスタへの出力(ビットクリア) */
-#define OP_CLR      0x3000
-static inline void clr_w(UW adr, UW data)
+static inline void
+clr_w(UW adr, UW data)
 {
-    *(_UW*)(adr + OP_CLR) = data;
+    *(_UW *)adr &= ~data;
 }
 
 /* 32bitレジスタへの出力(ビットセット) */
-#define OP_SET       0x2000
-static inline void set_w(UW adr, UW data)
+static inline void
+set_w(UW adr, UW data)
 {
-    *(_UW*)(adr + OP_SET) = data;
+    *(_UW *)adr |= data;
 }
 
 /* 32bitレジスタへの出力(ビット排他的論理和) */
-#define OP_XOR      0x1000
-static inline void xset_w(UW adr, UW data)
+static inline void
+xset_w(UW adr, UW data)
 {
-    *(_UW*)(adr + OP_XOR) = data;
+    *(_UW*)adr ^= data;
 }
 
-/* PRIMASKレジスタ制御インライン関数 */
-static inline void set_primask( INT pm )
+#define MSTATUS_MIE (0x8U)
+
+/* 割込み許可ビット制御インライン関数 */
+static inline void
+set_mie(UINT status)
 {
-    __asm__ volatile("msr primask, %0":: "r"(pm));
+    __asm__ volatile ("csrs	mstatus, %0":: "r"(status));
 }
 
-static inline UW get_primask( void )
+static inline UINT
+read_and_clear_mie(void)
 {
-    UW  pm;
-    __asm__ volatile("mrs %0, primask": "=r"(pm));
-    return pm;
+    UINT status;
+    __asm__ volatile ("csrrci	%0, mstatus, %1": "=r"(status) : "i"(MSTATUS_MIE));
+    return status & MSTATUS_MIE;
 }
 
 /* 割込み禁止マクロ */
-#define	DI(intsts)	(intsts=get_primask(), set_primask(1))
+#define		DI(intsts)	((intsts) = (read_and_clear_mie() ^ MSTATUS_MIE))
 
 /* 割込み許可マクロ */
-#define	EI(intsts)	(set_primask(intsts))
+#define		EI(intsts)	(set_mie((intsts) ^ MSTATUS_MIE))
 
 /* 割込みコントローラ制御 */
-extern void EnableInt( UINT intno, INT level );
+extern void EnableInt( UINT intno );
 extern void DisableInt( UINT intno );
 extern void ClearInt( UINT intno );
 
@@ -65,4 +79,4 @@ extern void ClearInt( UINT intno );
 void tm_com_init(void);
 UINT tm_putstring(char* str);
 
-#endif  /* STYLIB_H */
+#endif  /* SYSLIB_H */
